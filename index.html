@@ -54,11 +54,11 @@
     }
     h1, h2, h3 { margin: 0; text-wrap: balance; }
     p { margin: 0; text-wrap: pretty; }
-    :where(button, input, select):focus-visible {
+    :where(button, a, input, select):focus-visible {
       outline: 3px solid var(--accent-strong);
       outline-offset: 2px;
     }
-    button {
+    button, a.btn-link {
       font: inherit;
       color: var(--text);
       background: rgba(255, 255, 255, 0.06);
@@ -67,9 +67,13 @@
       padding: 6px 11px;
       min-block-size: var(--target-size);
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
-    button:hover {
+    button:hover, a.btn-link:hover {
       background: rgba(255, 255, 255, 0.13);
       border-color: rgba(255, 255, 255, 0.28);
     }
@@ -399,6 +403,7 @@
       </nav>
 
       <div class="top-actions">
+        <a class="btn-link" href="https://photos.app.goo.gl/R6qCoWzRq4AqgxTt5" target="_blank" rel="noopener noreferrer">Photos</a>
         <button type="button" id="toggle-panel-btn" aria-expanded="true">Controls</button>
         <button type="button" id="help-btn">Help</button>
         <button type="button" id="lock-btn" title="Lock viewer and clear saved code">Lock</button>
