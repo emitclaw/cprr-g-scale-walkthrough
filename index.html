@@ -413,6 +413,9 @@
             <button type="button" id="track-toggle" aria-pressed="true">Track: ON</button>
             <button type="button" id="spin-toggle" aria-pressed="false">Auto-Spin: OFF</button>
           </div>
+          <div class="btn-grid">
+            <button type="button" id="decals-toggle" aria-pressed="false" style="grid-column: 1 / -1;">Graphics / Decals: OFF</button>
+          </div>
           <p class="field-hint" id="track-hint">Turn Track OFF to freely tumble 360 deg underneath the car.</p>
         </div>
 
@@ -464,10 +467,17 @@
         </div>
 
         <div class="sec">
-          <h2>Lighting Preset</h2>
+          <h2>Lighting &amp; Brightness</h2>
           <div class="btn-grid">
-            <button type="button" data-light="studio" aria-pressed="true">Museum Studio</button>
-            <button type="button" data-light="bright" aria-pressed="false">Daylight</button>
+            <button type="button" data-light="studio" aria-pressed="false">Museum Studio</button>
+            <button type="button" data-light="bright" aria-pressed="true">Daylight</button>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="brightness-slider">Light Brightness</label>
+              <span id="brightness-val">100%</span>
+            </div>
+            <input id="brightness-slider" type="range" min="50" max="250" value="100">
           </div>
         </div>
       </aside>
@@ -488,7 +498,7 @@
         <button type="button" data-cam="truck">W.E.D. Truck</button>
         <button type="button" data-cam="roof">Top View</button>
       </div>
-      <span class="hint-text">Drag: Orbit 360 | Right-drag: Pan | Scroll/Pinch: Zoom</span>
+      <span class="hint-text">Drag: Orbit 360 | Click Doors: Open/Close | Scroll: Zoom</span>
     </footer>
   </div>
 
@@ -613,14 +623,18 @@
       mode: "boxcar",
       trackOn: true,
       autoSpin: false,
+      decalsOn: false,
       variant: "1212",
       gondolaNum: "711",
       detail: "full",
       trucks: "cprr",
       doorFrac: 0.40,
+      targetDoorFrac: 0.40,
       roofFrac: 0.0,
-      lightMode: "studio",
+      lightMode: "bright",
+      brightness: 1.0,
     };
+    let clickableDoors = [];
 
     function makeGeo(floatArr) {
       const g = new THREE.BufferGeometry();
@@ -845,6 +859,7 @@
         addMesh(details1212, "shared_details_endwheel", mats.iron);
         root.add(details1212);
 
+        const decalsRoot = new THREE.Group();
         const decals1212 = new THREE.Group();
         const decals6666 = new THREE.Group();
         const sideZ = 0.5718;
@@ -855,14 +870,19 @@
           const m66 = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.46), makeDecalMat(tex.num6666));
           m66.position.set(-side * 1.24, 1.07, side * sideZ); m66.rotation.y = rotY; decals6666.add(m66);
           const mHer = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.53), makeDecalMat(tex.herald));
-          mHer.position.set(side * 1.38, 0.99, side * sideZ); mHer.rotation.y = rotY; root.add(mHer);
+          mHer.position.set(side * 1.38, 0.99, side * sideZ); mHer.rotation.y = rotY; decalsRoot.add(mHer);
           const mDat = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.15), makeDecalMat(tex.capdata));
-          mDat.position.set(-side * 1.62, 0.49, side * sideZ); mDat.rotation.y = rotY; root.add(mDat);
+          mDat.position.set(-side * 1.62, 0.49, side * sideZ); mDat.rotation.y = rotY; decalsRoot.add(mDat);
         }
-        root.add(decals1212); root.add(decals6666); decals6666.visible = false;
+        decalsRoot.add(decals1212); decalsRoot.add(decals6666); decals6666.visible = false;
+        root.add(decalsRoot);
+
+        doorLeft.userData.clickableDoor = true;
+        doorRight.userData.clickableDoor = true;
+        clickableDoors.push(doorLeft, doorRight);
 
         carSlots.boxcar = root;
-        carCtrls.boxcar = { ...base, doorLeft, doorRight, roofGroup, detailsBase, details1212, decals1212, decals6666 };
+        carCtrls.boxcar = { ...base, doorLeft, doorRight, roofGroup, detailsBase, details1212, decalsRoot, decals1212, decals6666 };
       }
 
       // ==================== 2. CATTLE CAR (C.P.R.R. 7734-0) ====================
@@ -882,20 +902,23 @@
         root.add(detailsBase);
 
         // Decals mapped right onto the raised smooth horizontal lettering boards!
-        // Board outer face Y_scad = +-58.55 mm -> Z_three = +-0.5875 units
+        const decalsRoot = new THREE.Group();
         const boardZ = 0.5880;
         for (const side of [1, -1]) {
           const rotY = side > 0 ? 0 : Math.PI;
-          // Lower-left board (-202..-89 mm -> center X = -1.455, Z_rail = 38.8 + 20.25 = 59.05 -> Y = 0.5905)
           const m7734 = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.135), makeDecalMat(tex.cattle_7734));
-          m7734.position.set(-1.455, 0.590, side * boardZ); m7734.rotation.y = rotY; root.add(m7734);
-          // Upper-right board (+89..+202 mm -> center X = +1.455, Z_rail = 38.8 + 87.75 = 126.55 -> Y = 1.2655)
+          m7734.position.set(-1.455, 0.590, side * boardZ); m7734.rotation.y = rotY; decalsRoot.add(m7734);
           const mCprr = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.135), makeDecalMat(tex.cattle_cprr));
-          mCprr.position.set(1.455, 1.265, side * boardZ); mCprr.rotation.y = rotY; root.add(mCprr);
+          mCprr.position.set(1.455, 1.265, side * boardZ); mCprr.rotation.y = rotY; decalsRoot.add(mCprr);
         }
+        root.add(decalsRoot);
+
+        doorLeft.userData.clickableDoor = true;
+        doorRight.userData.clickableDoor = true;
+        clickableDoors.push(doorLeft, doorRight);
 
         carSlots.cattle = root;
-        carCtrls.cattle = { ...base, doorLeft, doorRight, roofGroup, detailsBase };
+        carCtrls.cattle = { ...base, doorLeft, doorRight, roofGroup, detailsBase, decalsRoot };
       }
 
       // ==================== 3. GONDOLA (C.P. 711 / 723 / 734) ====================
@@ -908,6 +931,7 @@
         const seatEndA = addMesh(root, "gondola_seat_endA", mats.seatRed);
 
         // Authentic Gondola Bay Decals (Bay 1: CAP 40000, Bay 2: C.P. 711/723/734, Bay 6: Fair Weather Herald!)
+        const decalsRoot = new THREE.Group();
         const decals711 = new THREE.Group();
         const decals723 = new THREE.Group();
         const decals734 = new THREE.Group();
@@ -922,20 +946,21 @@
           const bHer  = side > 0 ? bayX(5) : bayX(1);
 
           const mDat = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.13), makeDecalMat(tex.gond_capdata));
-          mDat.position.set(bData, 0.56, side * sideZ); mDat.rotation.y = rotY; root.add(mDat);
+          mDat.position.set(bData, 0.56, side * sideZ); mDat.rotation.y = rotY; decalsRoot.add(mDat);
 
           const mHer = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.40), makeDecalMat(tex.herald));
-          mHer.position.set(bHer, 0.72, side * sideZ); mHer.rotation.y = rotY; root.add(mHer);
+          mHer.position.set(bHer, 0.72, side * sideZ); mHer.rotation.y = rotY; decalsRoot.add(mHer);
 
           for (const [grp, t] of [[decals711, tex.gond_711], [decals723, tex.gond_723], [decals734, tex.gond_734]]) {
             const mNum = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.27), makeDecalMat(t));
             mNum.position.set(bNum, 0.73, side * sideZ); mNum.rotation.y = rotY; grp.add(mNum);
           }
         }
-        root.add(decals711); root.add(decals723); root.add(decals734);
+        decalsRoot.add(decals711); decalsRoot.add(decals723); decalsRoot.add(decals734);
+        root.add(decalsRoot);
 
         carSlots.gondola = root;
-        carCtrls.gondola = { ...base, seatEndB, seatEndA, decals711, decals723, decals734 };
+        carCtrls.gondola = { ...base, seatEndB, seatEndA, decalsRoot, decals711, decals723, decals734 };
       }
 
       // ==================== 4. CABOOSE PLACEHOLDER ====================
@@ -952,12 +977,13 @@
       const slideT = Math.min(1, state.roofFrac * 2);
       const liftT  = Math.max(0, (state.roofFrac - 0.5) * 2);
 
-      // Apply shared truck & detail state across all 3 live cars!
+      // Apply shared truck, detail & decals visibility across all 3 live cars!
       for (const c of [carCtrls.boxcar, carCtrls.cattle, carCtrls.gondola]) {
         if (!c.trucksCPRR) continue;
         c.trucksCPRR.visible = isCPRR;
         c.trucksFixed.visible = !isCPRR;
         c.stirrups.visible = isFull;
+        if (c.decalsRoot) c.decalsRoot.visible = state.decalsOn;
       }
 
       // Boxcar
@@ -1141,8 +1167,50 @@
       scene.add(trackGroup);
 
       buildCarsFromVault(vault);
+      applyLighting();
       applyAllCarStates();
       applyModeAndTrack();
+
+      // Raycaster for clicking directly on Boxcar & Cattle Car sliding doors (toggles full open / closed!)
+      const raycaster = new THREE.Raycaster();
+      const pointerNdc = new THREE.Vector2();
+      let downPos = null;
+
+      function hitDoor(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const visibleDoors = clickableDoors.filter((d) => {
+          let o = d;
+          while (o) { if (!o.visible) return false; o = o.parent; }
+          return true;
+        });
+        const hits = raycaster.intersectObjects(visibleDoors, false);
+        return hits.length > 0 ? hits[0].object : null;
+      }
+
+      renderer.domElement.addEventListener("pointerdown", (e) => {
+        if (e.button === 0) downPos = { x: e.clientX, y: e.clientY };
+      });
+      renderer.domElement.addEventListener("pointermove", (e) => {
+        if (downPos) return;
+        const hovered = hitDoor(e.clientX, e.clientY);
+        renderer.domElement.style.cursor = hovered ? "pointer" : "grab";
+      });
+      renderer.domElement.addEventListener("pointerup", (e) => {
+        if (!downPos || e.button !== 0) return;
+        const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+        downPos = null;
+        if (dist < 6 && hitDoor(e.clientX, e.clientY)) {
+          // Toggle full open (1.0) or full closed (0.0) with smooth animation!
+          state.targetDoorFrac = state.doorFrac >= 0.5 ? 0.0 : 1.0;
+          const pct = Math.round(state.targetDoorFrac * 100);
+          document.getElementById("door-slider").value = String(pct);
+          document.getElementById("door-val").textContent = pct === 0 ? "Closed" : "100% Open";
+          announce(pct === 0 ? "Closing sliding doors" : "Opening sliding doors fully");
+        }
+      });
 
       window.addEventListener("resize", () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -1159,12 +1227,33 @@
           controls.target.lerpVectors(animCam.t0, animCam.t1, ease);
           if (t >= 1) animCam = null;
         }
+        // Smooth door click animation toward targetDoorFrac
+        if (Math.abs(state.doorFrac - state.targetDoorFrac) > 0.002) {
+          state.doorFrac += (state.targetDoorFrac - state.doorFrac) * 0.14;
+          if (Math.abs(state.doorFrac - state.targetDoorFrac) <= 0.003) {
+            state.doorFrac = state.targetDoorFrac;
+          }
+          applyAllCarStates();
+        }
         controls.autoRotate = state.autoSpin;
         controls.autoRotateSpeed = 1.3;
         controls.update();
         renderer.render(scene, camera);
       }
       requestAnimationFrame(tick);
+    }
+
+    function applyLighting() {
+      const b = state.brightness;
+      const isBright = state.lightMode === "bright";
+      ambientLight.intensity = (isBright ? 1.45 : 0.95) * b;
+      keyLight.intensity     = (isBright ? 2.35 : 1.85) * b;
+      fillLight.intensity    = (isBright ? 1.15 : 0.78) * b;
+      rimLight.intensity     = (isBright ? 0.90 : 0.65) * b;
+      renderer.toneMappingExposure = 1.02 + (b - 1.0) * 0.35;
+      document.body.style.background = isBright
+        ? "radial-gradient(circle at 50% 35%, #2a3648, #141b26 80%)"
+        : "radial-gradient(circle at 50% 35%, var(--bg-grad-1), var(--bg-grad-2) 78%)";
     }
 
     function wireControls() {
@@ -1192,6 +1281,15 @@
         state.autoSpin = !state.autoSpin;
         spinBtn.setAttribute("aria-pressed", String(state.autoSpin));
         spinBtn.textContent = state.autoSpin ? "Auto-Spin: ON" : "Auto-Spin: OFF";
+      });
+
+      const decalsBtn = document.getElementById("decals-toggle");
+      decalsBtn.addEventListener("click", () => {
+        state.decalsOn = !state.decalsOn;
+        decalsBtn.setAttribute("aria-pressed", String(state.decalsOn));
+        decalsBtn.textContent = state.decalsOn ? "Graphics / Decals: ON" : "Graphics / Decals: OFF";
+        applyAllCarStates();
+        announce(state.decalsOn ? "Graphics and decals turned on" : "Graphics and decals turned off");
       });
 
       document.querySelectorAll("[data-variant]").forEach((btn) => {
@@ -1237,6 +1335,7 @@
       doorSlider.addEventListener("input", () => {
         const pct = Number(doorSlider.value);
         state.doorFrac = pct / 100;
+        state.targetDoorFrac = state.doorFrac;
         doorVal.textContent = pct === 0 ? "Closed" : pct === 100 ? "100% Open" : `${pct}% Open`;
         applyAllCarStates();
       });
@@ -1258,14 +1357,17 @@
           document.querySelectorAll("[data-light]").forEach((b) => b.setAttribute("aria-pressed", "false"));
           btn.setAttribute("aria-pressed", "true");
           state.lightMode = btn.dataset.light;
-          if (state.lightMode === "bright") {
-            ambientLight.intensity = 1.45; keyLight.intensity = 2.35; fillLight.intensity = 1.15;
-            document.body.style.background = "radial-gradient(circle at 50% 35%, #2a3648, #141b26 80%)";
-          } else {
-            ambientLight.intensity = 0.95; keyLight.intensity = 1.85; fillLight.intensity = 0.78;
-            document.body.style.background = "radial-gradient(circle at 50% 35%, var(--bg-grad-1), var(--bg-grad-2) 78%)";
-          }
+          applyLighting();
         });
+      });
+
+      const brightSlider = document.getElementById("brightness-slider");
+      const brightVal = document.getElementById("brightness-val");
+      brightSlider.addEventListener("input", () => {
+        const pct = Number(brightSlider.value);
+        state.brightness = pct / 100;
+        brightVal.textContent = `${pct}%`;
+        applyLighting();
       });
 
       document.querySelectorAll("[data-cam]").forEach((btn) => {
