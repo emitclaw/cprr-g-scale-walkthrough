@@ -902,14 +902,23 @@
         carCtrls.boxcar = { ...base, doorLeft, doorRight, roofGroup, detailsBase, details1212, decalsRoot, decals1212, decals6666 };
       }
 
-      // ==================== 2. CATTLE CAR (C.P.R.R. 7734-0) ====================
+      // ==================== 2. CATTLE CAR v2 (C.P.R.R. 7734-0) ====================
       {
         const root = new THREE.Group();
         const base = attachSharedChassisAndTrucks(root);
         addMesh(root, "cattle_body_red", mats.red);
         addMesh(root, "cattle_iron_tracks", mats.iron);
-        const doorLeft = addMesh(root, "cattle_door_left", mats.doorRed);
-        const doorRight = addMesh(root, "cattle_door_right", mats.doorRed);
+
+        const doorLeft = new THREE.Group();
+        const clRed = addMesh(doorLeft, "cattle_door_left", mats.doorRed);
+        const clIron = addMesh(doorLeft, "cattle_door_left_iron", mats.ironAccent);
+        root.add(doorLeft);
+
+        const doorRight = new THREE.Group();
+        const crRed = addMesh(doorRight, "cattle_door_right", mats.doorRed);
+        const crIron = addMesh(doorRight, "cattle_door_right_iron", mats.ironAccent);
+        root.add(doorRight);
+
         const roofGroup = attachSharedRoof(root);
 
         const detailsBase = new THREE.Group();
@@ -930,9 +939,10 @@
         }
         root.add(decalsRoot);
 
-        doorLeft.userData.clickableDoor = true;
-        doorRight.userData.clickableDoor = true;
-        clickableDoors.push(doorLeft, doorRight);
+        for (const dm of [clRed, clIron, crRed, crIron]) {
+          dm.userData.clickableDoor = true;
+          clickableDoors.push(dm);
+        }
 
         carSlots.cattle = root;
         carCtrls.cattle = { ...base, doorLeft, doorRight, roofGroup, detailsBase, decalsRoot };
