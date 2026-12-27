@@ -796,7 +796,8 @@
         doorRed: new THREE.MeshStandardMaterial({ color: 0x973327, roughness: 0.70, metalness: 0.04 }),
         roofRed: new THREE.MeshStandardMaterial({ color: 0x832b21, roughness: 0.78, metalness: 0.03 }),
         seatRed: new THREE.MeshStandardMaterial({ color: 0x8c1d18, roughness: 0.42, metalness: 0.06 }),
-        iron:    new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.52, metalness: 0.55 }),
+        iron:       new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.52, metalness: 0.55 }),
+        ironAccent: new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.48, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
         wheel:   new THREE.MeshStandardMaterial({ color: 0x5c2b21, roughness: 0.48, metalness: 0.45 }),
         steel:   new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: 0.25, metalness: 0.88 }),
       };
@@ -814,7 +815,7 @@
 
       const attachSharedChassisAndTrucks = (root) => {
         addMesh(root, "shared_underframe_red", mats.red);
-        addMesh(root, "shared_underframe_iron", mats.iron);
+        addMesh(root, "shared_underframe_iron", mats.ironAccent);
         root.add(makeFloorPlane());
 
         const trucksCPRR = new THREE.Group();
@@ -845,14 +846,24 @@
         return roofGroup;
       };
 
-      // ==================== 1. BOXCAR (1212 / 6666) ====================
+      // ==================== 1. BOXCAR v2 (1212 / 6666) ====================
       {
         const root = new THREE.Group();
         const base = attachSharedChassisAndTrucks(root);
         addMesh(root, "box_body_red", mats.red);
-        addMesh(root, "box_iron_tracks", mats.iron);
-        const doorLeft = addMesh(root, "box_door_left", mats.doorRed);
-        const doorRight = addMesh(root, "box_door_right", mats.doorRed);
+        addMesh(root, "box_iron_accents", mats.ironAccent);
+
+        // Sliding door groups combining red wood panel + BLACK angular cast-iron door hardware!
+        const doorRight = new THREE.Group();
+        const drRed = addMesh(doorRight, "box_door_right_red", mats.doorRed);
+        const drIron = addMesh(doorRight, "box_door_right_iron", mats.ironAccent);
+        root.add(doorRight);
+
+        const doorLeft = new THREE.Group();
+        const dlRed = addMesh(doorLeft, "box_door_left_red", mats.doorRed);
+        const dlIron = addMesh(doorLeft, "box_door_left_iron", mats.ironAccent);
+        root.add(doorLeft);
+
         const roofGroup = attachSharedRoof(root);
 
         const detailsBase = new THREE.Group();
@@ -882,9 +893,10 @@
         decalsRoot.add(decals1212); decalsRoot.add(decals6666); decals6666.visible = false;
         root.add(decalsRoot);
 
-        doorLeft.userData.clickableDoor = true;
-        doorRight.userData.clickableDoor = true;
-        clickableDoors.push(doorLeft, doorRight);
+        for (const dm of [drRed, drIron, dlRed, dlIron]) {
+          dm.userData.clickableDoor = true;
+          clickableDoors.push(dm);
+        }
 
         carSlots.boxcar = root;
         carCtrls.boxcar = { ...base, doorLeft, doorRight, roofGroup, detailsBase, details1212, decalsRoot, decals1212, decals6666 };
@@ -991,15 +1003,15 @@
         if (c.decalsRoot) c.decalsRoot.visible = state.decalsOn;
       }
 
-      // Boxcar
+      // Boxcar v2 (180-deg rotational symmetry: right/+Z door slides +X toward herald, left/-Z door slides -X toward its herald!)
       const bx = carCtrls.boxcar;
       if (bx.doorLeft) {
         bx.detailsBase.visible = isFull;
         bx.details1212.visible = isFull && is1212;
         bx.decals1212.visible = is1212;
         bx.decals6666.visible = !is1212;
-        bx.doorLeft.position.x = dShift;
-        bx.doorRight.position.x = dShift;
+        bx.doorRight.position.x =  dShift;
+        bx.doorLeft.position.x  = -dShift;
         bx.roofGroup.position.set(-slideT * 0.254, liftT * 0.95, 0);
       }
 
